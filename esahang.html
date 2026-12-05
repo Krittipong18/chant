@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ท่องบท เอสาหัง</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@400;600;700&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#10201e;--panel:#172b28;--ink:#e9efe8;--dim:#6f8581;--gold:#e8b23a;--ok:#7fdcae;--bad:#ef6b7f;--line:#27403c;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f1f3ec;--panel:#e3e9de;--ink:#17302b;--dim:#7a8d88;--gold:#b9770e;--ok:#1f8a5b;--bad:#c2334b;--line:#c9d4c6}}
+:root[data-theme="light"]{--bg:#f1f3ec;--panel:#e3e9de;--ink:#17302b;--dim:#7a8d88;--gold:#b9770e;--ok:#1f8a5b;--bad:#c2334b;--line:#c9d4c6}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Sarabun",system-ui,sans-serif;min-height:100%}
+main{max-width:760px;margin:0 auto;padding:20px 18px 40px}
+h1{font:700 1.3rem "Noto Serif Thai",serif;margin:0 0 4px}
+.sub{color:var(--dim);font-size:.9rem;margin:0 0 18px}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 16px;min-height:300px;display:flex;flex-direction:column;justify-content:center;gap:10px;text-align:center}
+.line{font:600 1.15rem/1.8 "Noto Serif Thai",serif;color:var(--dim);transition:all .2s}
+.line.done{color:var(--ok);opacity:.55}
+.line.cur{font-size:clamp(1.7rem,6.2vw,2.5rem);color:var(--ink);padding:10px 0}
+.w{display:inline-block;margin:0 .22em;transition:color .15s,transform .15s}
+.cur .w{color:var(--dim)}
+.cur .w.ok{color:var(--ok);transform:translateY(-2px)}
+.cur .w.bad{color:var(--bad);text-decoration:underline wavy}
+.cur .w.hid{letter-spacing:.2em}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+button{font:600 1rem "Sarabun",sans-serif;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:10px 16px;border-radius:10px;cursor:pointer}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button.main{background:var(--gold);color:#1b1608;border-color:var(--gold)}
+button.main.on{background:var(--bad);border-color:var(--bad);color:#fff}
+.heard{margin-top:12px;min-height:1.5em;color:var(--dim);font-size:.95rem}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:16px;font-size:.92rem;color:var(--dim)}
+select,input[type=range]{accent-color:var(--gold)}
+select{font:inherit;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+details{margin-top:18px}summary{cursor:pointer;color:var(--dim)}
+textarea{width:100%;min-height:150px;margin-top:8px;font:1rem/1.7 "Sarabun",sans-serif;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px}
+.prog{height:4px;background:var(--line);border-radius:2px;margin:0 0 12px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
+.msg{color:var(--bad);font-size:.9rem;margin-top:10px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>ท่องบทบรรพชา–อุปสมบท</h1>
+<p class="sub">กดเริ่ม แล้วสวดทีละวรรค คำที่ถูกจะสว่างขึ้น คำที่ผิดจะมีเสียงเตือน</p>
+<div class="prog"><i id="prog"></i></div>
+<div class="stage" id="stage"></div>
+<div class="heard" id="heard"></div>
+<textarea id="dict" style="min-height:72px" placeholder="ถ้าไมค์ไม่ทำงาน: แตะช่องนี้ แล้วกดไอคอนไมค์บนคีย์บอร์ดของ iPhone แล้วพูดได้เลย"></textarea>
+<div class="bar">
+  <button class="main" id="mic">เริ่มสวด</button>
+  <button id="prev">ย้อนวรรค</button>
+  <button id="skip">ข้ามวรรค</button>
+  <button id="again">เริ่มใหม่</button>
+  <button id="reveal">เปิดดูคำ</button>
+  <button id="got">จำได้ ถัดไป</button>
+</div>
+<div class="row">
+  <label>บท <select id="sec"></select></label>
+  <label>โหมด <select id="mode"><option value="0">เห็นทั้งหมด</option><option value="1">เห็นแค่พยางค์แรก</option><option value="2">ซ่อนคำ (ท่องจำ)</option></select></label>
+  <label>ผ่านเมื่อพูดถูก <select id="tol"><option value="1">ทุกคำ</option><option value="0.8" selected>เกือบทุกคำ (≥80%)</option><option value="0.6">ส่วนใหญ่ (≥60%)</option></select></label>
+  <label>รอได้นาน <select id="wait"><option value="3">3 วินาที</option><option value="6" selected>6 วินาที</option><option value="10">10 วินาที</option></select></label>
+  <label><input type="checkbox" id="warn" checked> เสียงเตือนเมื่อพูดผิด</label>
+  <label>ความเข้มงวด <input type="range" id="thr" min="35" max="85" value="55"></label>
+</div>
+<div class="msg" id="msg"></div>
+<details><summary>แก้ไขบทสวด (1 วรรคต่อ 1 บรรทัด เว้นวรรคระหว่างคำ ขึ้นบทใหม่ด้วยบรรทัดที่ขึ้นต้น #)</summary>
+<textarea id="text" style="min-height:320px"># ๑ คำขอบรรพชา
+เอซ้าฮั้ง ภันเต
+สุจิระปะรินิบบุตัมปิ
+ตัง ภะคะวันตัง สะระณัง คัจฉามิ
+ธัมมัญจะ ภิกขุซั้งฆัญจะ
+ละเภยยาฮั้ง ภันเต
+ตัสสะ ภะคะวะโต
+ธัมมะวินะเย ปับบัชชัง
+ละเภยยัง อุปะซั้มปะดัง
+ดุติยัมปาฮั้ง ภันเต
+สุจิระปะรินิบบุตัมปิ
+ตัง ภะคะวันตัง สะระณัง คัจฉามิ
+ธัมมัญจะ ภิกขุซั้งฆัญจะ
+ละเภยยาฮั้ง ภันเต
+ตัสสะ ภะคะวะโต
+ธัมมะวินะเย ปับบัชชัง
+ละเภยยัง อุปะซั้มปะดัง
+ตะติยัมปาฮั้ง ภันเต
+สุจิระปะรินิบบุตัมปิ
+ตัง ภะคะวันตัง สะระณัง คัจฉามิ
+ธัมมัญจะ ภิกขุซั้งฆัญจะ
+ละเภยยาฮั้ง ภันเต
+ตัสสะ ภะคะวะโต
+ธัมมะวินะเย ปับบัชชัง
+ละเภยยัง อุปะซั้มปะดัง
+# ๒ ขอบรรพชา (อะหัง ภันเต)
+อะฮั้ง ภันเต
+ปับบัชชัง ยาจามิ
+อิมานิ กาซ้ายานิ วัตถ๊านิ คะเหตตะวา
+ปับบาเชถะ มัง ภันเต
+อะมุกัมปัง อุปาดายะ
+ดุติยัมปิ อะฮั้ง ภันเต
+ปับบัชชัง ยาจามิ
+อิมานิ กาซ้ายานิ วัตถ๊านิ คะเหตตะวา
+ปับบาเชถะ มัง ภันเต
+อะมุกัมปัง อุปาดายะ
+ตะติยัมปิ อะฮั้ง ภันเต
+ปับบัชชัง ยาจามิ
+อิมานิ กาซ้ายานิ วัตถ๊านิ คะเหตตะวา
+ปับบาเชถะ มัง ภันเต
+อะมุกัมปัง อุปาดายะ
+# ๓ ตจปัญจกกัมมัฏฐาน
+เกสา โลมา นะขา ดันตา ตะโจ
+ตะโจ ดันตา นะขา โลมา เกสา
+# ๔ ขอสรณะและศีล
+อะฮั้ง ภันเต สะระณะซี้ลัง ยาจามิ
+ดุติยัมปิ อะฮั้ง ภันเต สะระณะซี้ลัง ยาจามิ
+ตะติยัมปิ อะฮั้ง ภันเต สะระณะซี้ลัง ยาจามิ
+# ๕ นมัสการ
+นะโม ตัสสะ ภะคะวะโต อะระหะโต สัมมาสัมบุดธัสสะ
+นะโม ตัสสะ ภะคะวะโต อะระหะโต สัมมาสัมบุดธัสสะ
+นะโม ตัสสะ ภะคะวะโต อะระหะโต สัมมาสัมบุดธัสสะ
+# ๖ ไตรสรณคมน์
+บุดธัง สะระณัง คัจฉามิ
+ธัมมัง สะระณัง คัจฉามิ
+สังฆัง สะระณัง คัจฉามิ
+ดุติยัมปิ บุดธัง สะระณัง คัจฉามิ
+ดุติยัมปิ ธัมมัง สะระณัง คัจฉามิ
+ดุติยัมปิ สังฆัง สะระณัง คัจฉามิ
+ตะติยัมปิ บุดธัง สะระณัง คัจฉามิ
+ตะติยัมปิ ธัมมัง สะระณัง คัจฉามิ
+ตะติยัมปิ สังฆัง สะระณัง คัจฉามิ
+# ๗ ศีล ๑๐
+ปาณาติปาตา เวระมะณี
+อะดินนาดานา เวระมะณี
+อะบะระหะมะจะริยา เวระมะณี
+มุซ้าวาดา เวระมะณี
+สุราเมระยะมัชชะปะมาดัดถ๊านา เวระมะณี
+วิกาละโภชนา เวระมะณี
+นัจจะ คีตะ วาทิตะ วิสูกะดัสสะนา เวระมะณี
+มาลา คันธะ วิเลปะนะ ธาระณะ มัณดะนะ วิภูสะนัดถ๊านา เวระมะณี
+อุจจาสะยะนะ มะหาสะยะนา เวระมะณี
+ชาตะรูปะ ระชะตะ ปะฏิคคะหะณา เวระมะณี
+อิมานิ ดะสะ สิกขาปะดานิ สะมาดิยามิ
+อิมานิ ดะสะ สิกขาปะดานิ สะมาดิยามิ
+อิมานิ ดะสะ สิกขาปะดานิ สะมาดิยามิ
+# ๘ คำขอนิสสัย
+อะฮั้ง ภันเต นิสสะยัง ยาจามิ
+ดุติยัมปิ อะฮั้ง ภันเต นิสสะยัง ยาจามิ
+ตะติยัมปิ อะฮั้ง ภันเต นิสสะยัง ยาจามิ
+อุปัชฌาโย เม ภันเต โฮ้หิ
+อุปัชฌาโย เม ภันเต โฮ้หิ
+อุปัชฌาโย เม ภันเต โฮ้หิ
+โอปายิกัง สาธุ ภันเต
+ปะฏิรูปัง สาธุ ภันเต
+ปาสาทิเกนะ สัมปาเทหิ สาธุ ภันเต
+อัชชะตัคเคดานิ เถ๊โร มัยฮั้ง ภาโร อะฮั้มปิ เถ๊รัสสะ ภาโร
+อัชชะตัคเคดานิ เถ๊โร มัยฮั้ง ภาโร อะฮั้มปิ เถ๊รัสสะ ภาโร
+อัชชะตัคเคดานิ เถ๊โร มัยฮั้ง ภาโร อะฮั้มปิ เถ๊รัสสะ ภาโร
+# ๙ รับบาตรจีวร และตอบอันตรายิกธรรม
+อามะ ภันเต
+อามะ ภันเต
+อามะ ภันเต
+อามะ ภันเต
+นัตถิ ภันเต
+นัตถิ ภันเต
+นัตถิ ภันเต
+นัตถิ ภันเต
+นัตถิ ภันเต
+อามะ ภันเต
+อามะ ภันเต
+อามะ ภันเต
+อามะ ภันเต
+อามะ ภันเต
+อามะ ภันเต
+อามะ ภันเต
+อามะ ภันเต
+# ๑๐ คำขออุปสมบท
+ซั้งฆัม ภันเต อุปะซั้มปะดัง ยาจามิ
+อุลลุมปะตุ มัง ภันเต ซั้งโฆ อะนุกัมปัง อุปาดายะ
+ดุติยัมปิ ภันเต ซั้งฆัง ภันเต อุปะซั้มปะดัง ยาจามิ
+อุลลุมปะตุ มัง ภันเต ซั้งโฆ อะนุกัมปัง อุปาดายะ
+ตะติยัมปิ ภันเต ซั้งฆัง ภันเต อุปะซั้มปะดัง ยาจามิ
+อุลลุมปะตุ มัง ภันเต ซั้งโฆ อะนุกัมปัง อุปาดายะ</textarea>
+<p class="sub">ตรวจคำสวดให้ตรงกับหนังสือสวดมนต์ของคุณ แล้วแก้ในช่องนี้ได้เลย</p><p class="sub" style="margin-top:12px">แก้คำที่ระบบฟังผิด (1 บรรทัดต่อ 1 คู่ รูปแบบ ที่ฟังได้=คำที่ถูก) ตัวเลขที่ระบบฝันไว้ เช่น 1000 จะแก้เป็น “พัน” ให้อัตโนมัติแล้ว</p>
+<textarea id="alias" style="min-height:70px" placeholder="ตัวอย่าง&#10;สันเต=ภันเต"></textarea></details>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let lines=[],idx=0,okSet=new Set(),badSet=new Set(),listening=false,rec=null,manual=new Set(),lastT={},cons={},idleT=0,locked=false;
+
+// ---------- sound ----------
+let ac;
+function tone(f,d,type,v,slide){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+ const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;
+ if(slide)o.frequency.linearRampToValueAtTime(slide,ac.currentTime+d);
+ g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);
+ o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+const buzz=()=>tone(170,.22,"square",.12,110);
+const ding=()=>{tone(880,.25,"sine",.15);setTimeout(()=>tone(1320,.35,"sine",.12),110)};
+
+// ---------- text matching ----------
+let ALIAS=[];
+const DIG=["ศูนย์","หนึ่ง","สอง","สาม","สี่","ห้า","หก","เจ็ด","แปด","เก้า"],UNIT=["","สิบ","ร้อย","พัน","หมื่น","แสน","ล้าน"];
+function numTh(n){ // iOS dictation turns spoken numbers-like sounds (พัน→1000) into digits; turn them back into spoken Thai
+ if(n.length>7)return [...n].map(d=>DIG[+d]).join("");
+ const v=String(+n),L=v.length;if(v==="0")return DIG[0];let out="";
+ for(let i=0;i<L;i++){const d=+v[i],p=L-1-i;if(!d)continue;
+  if(p===1)out+=(d===1?"":d===2?"ยี่":DIG[d])+"สิบ";
+  else if(p===0)out+=(d===1&&L>1?"เอ็ด":DIG[d]);
+  else out+=(d===1&&i===0?"":DIG[d])+UNIT[p]}
+ return out}
+function pre(s){for(const [a,b] of ALIAS)s=s.split(a).join(b);
+ return s.replace(/[๐-๙]/g,c=>c.charCodeAt(0)-0x0e50).replace(/\d[\d,]*/g,m=>numTh(m.replace(/,/g,"")))}
+const fold={ศ:"ส",ษ:"ส",ซ:"ส",ภ:"พ",ผ:"พ",ฟ:"พ",ฝ:"พ",ธ:"ท",ฑ:"ท",ฒ:"ท",ถ:"ท",ฐ:"ท",ข:"ค",ฆ:"ค",ฃ:"ค",ฅ:"ค",ฉ:"ช",ฌ:"ช",ฎ:"ด",ฏ:"ต",ณ:"น",ญ:"ย",ฬ:"ล",ร:"ล",ฤ:"ล",ฮ:"ห",ใ:"ไ"};
+function norm(s){s=pre(s);return [...s.replace(/[\s\u200b.,!?"'()\-]/g,"").replace(/[\u0e48-\u0e4c\u0e47\u0e31\u0e30\u0e46\u0e2f\u0e3a]/g,"")].map(c=>fold[c]||c).join("")}
+function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,j)=>j);
+ for(let i=1;i<=m;i++){let c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function sim(a,b){const L=Math.max(a.length,b.length);return L?1-lev(a,b)/L:0}
+const aggr={ฎ:"ต",ด:"ต",ฏ:"ต",บ:"ป",ข:"ก",ค:"ก",ฆ:"ก",ฃ:"ก",ฅ:"ก"};
+function sk(s){let t=[...norm(s)].map(c=>aggr[c]||c).join("").replace(/[เแโไใาำิีึืุูอ]/g,"");return t.replace(/(.)\1+/g,"$1")}
+function matchWords(words,T,thr,fn){ // end position of each word in T, or -1
+ let pos=0;const res=[];
+ for(const w of words){const W=fn(w);if(!W){res.push(pos);continue}
+  const need=W.length<=2?Math.max(thr,.99):thr;let best=0,end=-1;
+  for(let s=pos;s<=Math.min(T.length,pos+W.length+10);s++)for(let l=Math.max(1,W.length-2);l<=W.length+2;l++){
+   if(s+l>T.length)break;const sc=sim(W,T.slice(s,s+l));if(sc>best){best=sc;end=s+l}}
+  if(best>=need){res.push(end);pos=end}else res.push(-1)}
+ return res}
+
+// ---------- render ----------
+let secs=[];
+function parse(){const keep=$("sec").value;secs=[];let cur=null;
+ $("text").value.split("\n").forEach(raw=>{const l=raw.trim();if(!l)return;
+  if(l[0]==="#"){cur={name:l.replace(/^#\s*/,""),lines:[]};secs.push(cur)}
+  else{if(!cur){cur={name:"บทสวด",lines:[]};secs.push(cur)}cur.lines.push(l.split(/\s+/).filter(Boolean))}});
+ secs=secs.filter(s=>s.lines.length);
+ $("sec").innerHTML="";secs.forEach((s,i)=>{const o=document.createElement("option");o.value=i;o.textContent=s.name;$("sec").appendChild(o)});
+ if(keep&&secs[+keep])$("sec").value=keep;
+ lines=(secs[+$("sec").value]||{lines:[]}).lines}
+function firstSyl(w){const m=w.match(/^[เแโไใ]?[ก-ฮ][ก-ฮ]?[\u0e30-\u0e3a\u0e47-\u0e4e]*/);return m?m[0]:w[0]}
+function render(){
+ const mode=+$("mode").value;$("stage").innerHTML="";
+ const from=Math.max(0,idx-1),to=Math.min(lines.length,idx+3);
+ for(let i=from;i<to;i++){
+  const d=document.createElement("div");d.className="line "+(i<idx?"done":i===idx?"cur":"");
+  if(i===idx){lines[i].forEach((w,j)=>{const s=document.createElement("span");s.className="w";s.title="แตะเพื่อยืนยันว่าถูก";s.onclick=()=>{if(manual.has(j)){manual.delete(j);okSet.delete(j)}else manual.add(j);evaluate(false)};s.style.cursor="pointer";
+    const shown=okSet.has(j)||mode===0;
+    if(okSet.has(j))s.classList.add("ok");
+    s.textContent=shown?w:(mode===1?firstSyl(w)+"…":"•••");if(!shown)s.classList.add("hid");d.appendChild(s)})}
+  else d.textContent=(i>idx&&mode===2)?"• • •":lines[i].join(" ");
+  $("stage").appendChild(d)}
+ $("prog").style.width=(lines.length?idx/lines.length*100:0)+"%";
+ if(idx>=lines.length){$("stage").innerHTML='<div class="line cur" style="color:var(--ok)">จบบทนี้ สาธุ<br><small style="font:400 .9rem Sarabun,sans-serif;color:var(--dim)">กด “ข้ามวรรค” เพื่อไปบทถัดไป</small></div>'}
+}
+function goto(i){clearTimeout(idleT);idx=Math.max(0,Math.min(lines.length,i));okSet=new Set();badSet=new Set();manual=new Set();for(const k in lastT)cons[k]=lastT[k].length;delete lastT.dn;delete lastT.ds;cons.dn=0;cons.ds=0;$("dict").value="";locked=false;render()}
+
+// ---------- recognition ----------
+function evaluate(isFinal){
+ if(locked||idx>=lines.length)return;
+ if(isFinal&&okSet.size===0&&!manual.size&&!Object.keys(lastT).some(k=>lastT[k].length>(cons[k]||0)))return;
+ const words=lines[idx],thr=$("thr").value/100,ratio=+$("tol").value;
+ const ok=words.map((_,i)=>manual.has(i)||okSet.has(i)),endAbs={};
+ for(const key in lastT){const fn=key.endsWith("s")?sk:norm,base=cons[key]||0,T=lastT[key].slice(base);
+  const r=matchWords(words,T,thr,fn);let mx=-1;r.forEach((e,i)=>{if(e>=0){ok[i]=true;if(e>mx)mx=e}});
+  endAbs[key]=mx>=0?base+mx:lastT[key].length}
+ let lastOk=-1;ok.forEach((v,i)=>{if(v)lastOk=i});
+ const nOk=ok.filter(Boolean).length;
+ const pass=nOk===words.length||(isFinal&&nOk/words.length>=ratio&&nOk>0);
+ const newOk=new Set(),newBad=new Set();
+ ok.forEach((v,i)=>{if(v||pass)newOk.add(i);else if(isFinal||i<lastOk)newBad.add(i)});
+ let fresh=false;newBad.forEach(i=>{if(!badSet.has(i))fresh=true});
+ okSet=newOk;badSet=newBad;render();
+ if(fresh&&$("warn").checked)buzz();
+ if(pass){locked=true;clearTimeout(idleT);ding();for(const k in endAbs)cons[k]=endAbs[k];setTimeout(()=>{okSet=new Set();badSet=new Set();manual=new Set();locked=false;goto(idx+1)},650);return}
+ if(isFinal&&Object.keys(lastT).length){locked=true;setTimeout(()=>{for(const k in lastT)cons[k]=lastT[k].length;okSet=new Set();badSet=new Set();manual=new Set();locked=false;render()},1500)}
+}
+function startRec(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){$("msg").textContent="เบราว์เซอร์นี้ไม่รองรับการฟังเสียง ลองใช้ Chrome (Android/คอมพิวเตอร์) หรือ Safari ล่าสุด แล้วเปิดลิงก์นี้ในแท็บของเบราว์เซอร์โดยตรง";return}
+ rec=new SR();rec.lang="th-TH";rec.continuous=true;rec.interimResults=true;
+ rec.maxAlternatives=5;
+ rec.onresult=e=>{lastT={};const last=e.results[e.results.length-1];
+  for(let k=0;k<5;k++){let t="";for(let i=0;i<e.results.length;i++){const r=e.results[i];t+=(r[k]||r[0]).transcript+" "}lastT[k+"n"]=norm(t);lastT[k+"s"]=sk(t)}
+  const alts=[...Array(last.length).keys()].map(k=>last[k].transcript);
+  $("heard").textContent="ได้ยิน: "+alts.slice(0,3).join("  |  ");evaluate(false);clearTimeout(idleT);idleT=setTimeout(()=>evaluate(true),+$("wait").value*1000)};
+ rec.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){$("msg").textContent="ไม่ได้รับอนุญาตใช้ไมโครโฟน อนุญาตไมค์ให้เว็บนี้ หรือเปิดลิงก์ในแท็บเบราว์เซอร์โดยตรง";stopRec()}};
+ rec.onend=()=>{if(listening){lastT={};cons={};try{rec.start()}catch(e){}}};
+ try{rec.start();listening=true;$("mic").textContent="หยุดฟัง";$("mic").classList.add("on");$("msg").textContent="";tone(600,.08,"sine",.08)}catch(e){}
+}
+function stopRec(){listening=false;try{rec&&rec.stop()}catch(e){}$("mic").textContent="เริ่มสวด";$("mic").classList.remove("on")}
+
+$("mic").onclick=()=>listening?stopRec():startRec();
+$("skip").onclick=()=>{const n=+$("sec").value;if(idx>=lines.length&&n<secs.length-1){$("sec").value=n+1;parse();goto(0)}else goto(idx+1)};$("prev").onclick=()=>goto(idx-1);$("again").onclick=()=>goto(0);
+$("mode").onchange=render;
+$("sec").onchange=()=>{parse();goto(0)};
+$("reveal").onclick=()=>{okSet=new Set(lines[idx]?lines[idx].map((_,i)=>i):[]);render()};
+$("alias").oninput=()=>{ALIAS=$("alias").value.split("\n").map(l=>l.split("=")).filter(p=>p.length===2&&p[0].trim()).map(p=>[p[0].trim(),p[1].trim()])};
+$("got").onclick=()=>goto(idx+1);
+$("dict").oninput=()=>{const v=$("dict").value;lastT.dn=norm(v);lastT.ds=sk(v);evaluate(false);clearTimeout(idleT);idleT=setTimeout(()=>evaluate(true),+$("wait").value*1000)};
+$("text").oninput=()=>{parse();goto(0)};
+parse();render();
+</script>
+</body>
+</html>
