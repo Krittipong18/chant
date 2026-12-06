@@ -61,14 +61,14 @@ button{transition:transform .12s,filter .15s}
 button:hover{filter:brightness(1.12)}button:active{transform:scale(.94)}
 button.main.on{animation:pulse 1.6s infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--bad) 60%,transparent)}100%{box-shadow:0 0 0 16px transparent}}
-.rip{position:fixed;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;pointer-events:none;z-index:50;border:2px solid var(--gold);animation:rip 1s cubic-bezier(.2,.7,.3,1) forwards}
-.rip::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--gold) 35%,transparent),transparent 70%)}
-.rip.g{border-color:var(--ok)}.rip.g::after{background:radial-gradient(circle,color-mix(in srgb,var(--ok) 35%,transparent),transparent 70%)}
+.rip{position:fixed;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;pointer-events:none;z-index:50;border:3px solid var(--gold);animation:rip 1.1s cubic-bezier(.2,.7,.3,1) forwards}
+.rip::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(232,178,58,.6),transparent 70%);background:radial-gradient(circle,color-mix(in srgb,var(--gold) 55%,transparent),transparent 70%)}
+.rip.g{border-color:var(--ok)}.rip.g::after{background:radial-gradient(circle,rgba(127,220,174,.6),transparent 70%);background:radial-gradient(circle,color-mix(in srgb,var(--ok) 55%,transparent),transparent 70%)}
 .rip.b{animation-delay:.14s;border-width:1px}
 @keyframes rip{from{transform:scale(1);opacity:.9}to{transform:scale(20);opacity:0}}
 .pt{position:fixed;width:var(--s);height:var(--s);border-radius:50%;pointer-events:none;z-index:50;animation:fly 1.2s ease-out forwards}
 @keyframes fly{to{transform:translate(var(--dx),calc(var(--dy) + 70px)) scale(.2);opacity:0}}
-@media (prefers-reduced-motion:reduce){*,*::before{animation:none!important}}
+.nofx *,.nofx *::before{animation:none!important}
 </style>
 </head>
 <body>
@@ -92,6 +92,7 @@ button.main.on{animation:pulse 1.6s infinite}
   <label>โหมด <select id="mode"><option value="0">เห็นทั้งหมด</option><option value="1">เห็นแค่พยางค์แรก</option><option value="2">ซ่อนคำ (ท่องจำ)</option></select></label>
   <label>ผ่านเมื่อพูดถูก <select id="tol"><option value="1">ทุกคำ</option><option value="0.8" selected>เกือบทุกคำ (≥80%)</option><option value="0.6">ส่วนใหญ่ (≥60%)</option></select></label>
   <label>รอได้นาน <select id="wait"><option value="3">3 วินาที</option><option value="6" selected>6 วินาที</option><option value="10">10 วินาที</option></select></label>
+  <label><input type="checkbox" id="fx" checked> เอฟเฟกต์</label>
   <label><input type="checkbox" id="warn" checked> เสียงเตือนเมื่อพูดผิด</label>
   <label>ความเข้มงวด <input type="range" id="thr" min="35" max="85" value="55"></label>
 </div>
@@ -328,21 +329,24 @@ $("skip").onclick=()=>{const n=+$("sec").value;if(idx>=lines.length&&n<secs.leng
 $("mode").onchange=render;
 $("sec").onchange=()=>{parse();goto(0);sectionFx()};
 $("reveal").onclick=()=>{okSet=new Set(lines[idx]?lines[idx].map((_,i)=>i):[]);render()};
+$("fx").onchange=()=>document.documentElement.classList.toggle("nofx",!$("fx").checked);
 $("alias").oninput=()=>{ALIAS=$("alias").value.split("\n").map(l=>l.split("=")).filter(p=>p.length===2&&p[0].trim()).map(p=>[p[0].trim(),p[1].trim()])};
 $("got").onclick=()=>goto(idx+1);
 $("dict").oninput=()=>{const v=$("dict").value;lastT.dn=norm(v);lastT.ds=sk(v);evaluate(false);clearTimeout(idleT);idleT=setTimeout(()=>evaluate(true),+$("wait").value*1000)};
 $("text").oninput=()=>{parse();goto(0)};
 
 // ---------- effects ----------
-const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
-function ripple(x,y,green){if(reduce)return;["","b"].forEach(c=>{const r=document.createElement("span");r.className="rip "+c+(green?" g":"");r.style.left=x+"px";r.style.top=y+"px";document.body.appendChild(r);setTimeout(()=>r.remove(),1300)})}
-function burst(x,y,n){if(reduce)return;const col=["var(--gold)","var(--ok)","#f7c6d9"];
+const fxOff=()=>!$("fx").checked;
+function ripple(x,y,green){if(fxOff())return;["","b"].forEach(c=>{const r=document.createElement("span");r.className="rip "+c+(green?" g":"");r.style.left=x+"px";r.style.top=y+"px";document.body.appendChild(r);setTimeout(()=>r.remove(),1300)})}
+function burst(x,y,n){if(fxOff())return;const col=["var(--gold)","var(--ok)","#f7c6d9"];
  for(let i=0;i<n;i++){const p=document.createElement("span");p.className="pt";const a=Math.random()*6.283,d=60+Math.random()*130;
   p.style.cssText=`left:${x}px;top:${y}px;--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d-50}px;--s:${4+Math.random()*7}px;background:${col[i%3]}`;
   document.body.appendChild(p);setTimeout(()=>p.remove(),1400)}}
 function drop(){tone(430+Math.random()*180,.2,"sine",.03,250)}
 function sectionFx(){const st=$("stage");st.classList.remove("swap");void st.offsetWidth;st.classList.add("swap")}
-document.addEventListener("pointerdown",e=>{if(/^(TEXTAREA|SELECT|INPUT)$/.test(e.target.tagName))return;ripple(e.clientX,e.clientY,false);drop()});
+let lastFx=0;
+function tapFx(e){if(/^(TEXTAREA|SELECT|INPUT)$/.test(e.target.tagName))return;const now=Date.now();if(now-lastFx<150)return;lastFx=now;const p=e.touches&&e.touches[0]?e.touches[0]:e;ripple(p.clientX,p.clientY,false);try{drop()}catch(_){}}
+["pointerdown","touchstart","mousedown","click"].forEach(t=>document.addEventListener(t,tapFx,{passive:true}));
 parse();render();
 </script>
 </body>
