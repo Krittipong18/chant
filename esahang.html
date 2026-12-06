@@ -38,6 +38,37 @@ textarea{width:100%;min-height:150px;margin-top:8px;font:1rem/1.7 "Sarabun",sans
 .prog{height:4px;background:var(--line);border-radius:2px;margin:0 0 12px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
 .msg{color:var(--bad);font-size:.9rem;margin-top:10px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---- effects ---- */
+body{background:transparent}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:radial-gradient(45vmax 45vmax at 15% 8%,color-mix(in srgb,var(--gold) 16%,transparent),transparent 60%),
+ radial-gradient(55vmax 55vmax at 88% 92%,color-mix(in srgb,var(--ok) 14%,transparent),transparent 60%);
+ animation:drift 24s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(-4%,3%) scale(1.12)}}
+h1{background:linear-gradient(90deg,var(--ink) 20%,var(--gold) 50%,var(--ink) 80%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 7s linear infinite}
+@keyframes shine{to{background-position:-220% 0}}
+.stage{box-shadow:0 18px 50px -28px #000c,inset 0 1px 0 #ffffff14;position:relative;overflow:hidden}
+.stage.swap{animation:swap .7s cubic-bezier(.2,.7,.2,1)}
+@keyframes swap{from{clip-path:circle(0% at 50% 50%)}to{clip-path:circle(150% at 50% 50%)}}
+.line.enter{animation:enter .6s cubic-bezier(.2,.8,.2,1)}
+@keyframes enter{from{opacity:0;transform:translateY(24px) scale(.95);filter:blur(7px)}to{opacity:1;transform:none;filter:none}}
+.cur .w.ok{text-shadow:0 0 14px color-mix(in srgb,var(--ok) 60%,transparent)}
+.cur .w.pop{animation:pop .65s ease}
+@keyframes pop{0%{transform:scale(1)}40%{transform:translateY(-8px) scale(1.28);text-shadow:0 0 22px var(--ok)}100%{transform:translateY(-2px) scale(1)}}
+.prog i{box-shadow:0 0 12px var(--gold)}
+button{transition:transform .12s,filter .15s}
+button:hover{filter:brightness(1.12)}button:active{transform:scale(.94)}
+button.main.on{animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--bad) 60%,transparent)}100%{box-shadow:0 0 0 16px transparent}}
+.rip{position:fixed;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;pointer-events:none;z-index:50;border:2px solid var(--gold);animation:rip 1s cubic-bezier(.2,.7,.3,1) forwards}
+.rip::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--gold) 35%,transparent),transparent 70%)}
+.rip.g{border-color:var(--ok)}.rip.g::after{background:radial-gradient(circle,color-mix(in srgb,var(--ok) 35%,transparent),transparent 70%)}
+.rip.b{animation-delay:.14s;border-width:1px}
+@keyframes rip{from{transform:scale(1);opacity:.9}to{transform:scale(20);opacity:0}}
+.pt{position:fixed;width:var(--s);height:var(--s);border-radius:50%;pointer-events:none;z-index:50;animation:fly 1.2s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),calc(var(--dy) + 70px)) scale(.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before{animation:none!important}}
 </style>
 </head>
 <body>
@@ -237,18 +268,22 @@ function parse(){const keep=$("sec").value;secs=[];let cur=null;
  if(keep&&secs[+keep])$("sec").value=keep;
  lines=(secs[+$("sec").value]||{lines:[]}).lines}
 function firstSyl(w){const m=w.match(/^[เแโไใ]?[ก-ฮ][ก-ฮ]?[\u0e30-\u0e3a\u0e47-\u0e4e]*/);return m?m[0]:w[0]}
+let lastIdx=-1,prevOk=new Set();
 function render(){
- const mode=+$("mode").value;$("stage").innerHTML="";
+ const mode=+$("mode").value;$("stage").innerHTML="";const entering=idx!==lastIdx,newly=[];
  const from=Math.max(0,idx-1),to=Math.min(lines.length,idx+3);
  for(let i=from;i<to;i++){
   const d=document.createElement("div");d.className="line "+(i<idx?"done":i===idx?"cur":"");
   if(i===idx){lines[i].forEach((w,j)=>{const s=document.createElement("span");s.className="w";s.title="แตะเพื่อยืนยันว่าถูก";s.onclick=()=>{if(manual.has(j)){manual.delete(j);okSet.delete(j)}else manual.add(j);evaluate(false)};s.style.cursor="pointer";
     const shown=okSet.has(j)||mode===0;
-    if(okSet.has(j))s.classList.add("ok");
+    if(okSet.has(j)){s.classList.add("ok");if(!prevOk.has(j)&&!entering){s.classList.add("pop");newly.push(s)}}
     s.textContent=shown?w:(mode===1?firstSyl(w)+"…":"•••");if(!shown)s.classList.add("hid");d.appendChild(s)})}
   else d.textContent=(i>idx&&mode===2)?"• • •":lines[i].join(" ");
-  $("stage").appendChild(d)}
+  if(i===idx&&entering)d.classList.add("enter");$("stage").appendChild(d)}
  $("prog").style.width=(lines.length?idx/lines.length*100:0)+"%";
+ prevOk=new Set(okSet);lastIdx=idx;
+ newly.forEach(el=>{const r=el.getBoundingClientRect();ripple(r.left+r.width/2,r.top+r.height/2,true)});
+ if(entering&&idx>=lines.length&&lines.length)setTimeout(()=>burst(innerWidth/2,innerHeight*.4,32),150);
  if(idx>=lines.length){$("stage").innerHTML='<div class="line cur" style="color:var(--ok)">จบบทนี้ สาธุ<br><small style="font:400 .9rem Sarabun,sans-serif;color:var(--dim)">กด “ข้ามวรรค” เพื่อไปบทถัดไป</small></div>'}
 }
 function goto(i){clearTimeout(idleT);idx=Math.max(0,Math.min(lines.length,i));okSet=new Set();badSet=new Set();manual=new Set();for(const k in lastT)cons[k]=lastT[k].length;delete lastT.dn;delete lastT.ds;cons.dn=0;cons.ds=0;$("dict").value="";locked=false;render()}
@@ -270,7 +305,7 @@ function evaluate(isFinal){
  let fresh=false;newBad.forEach(i=>{if(!badSet.has(i))fresh=true});
  okSet=newOk;badSet=newBad;render();
  if(fresh&&$("warn").checked)buzz();
- if(pass){locked=true;clearTimeout(idleT);ding();for(const k in endAbs)cons[k]=endAbs[k];setTimeout(()=>{okSet=new Set();badSet=new Set();manual=new Set();locked=false;goto(idx+1)},650);return}
+ if(pass){locked=true;clearTimeout(idleT);ding();{const b=$("stage").getBoundingClientRect();burst(b.left+b.width/2,b.top+b.height/2,14)}for(const k in endAbs)cons[k]=endAbs[k];setTimeout(()=>{okSet=new Set();badSet=new Set();manual=new Set();locked=false;goto(idx+1)},650);return}
  if(isFinal&&Object.keys(lastT).length){locked=true;setTimeout(()=>{for(const k in lastT)cons[k]=lastT[k].length;okSet=new Set();badSet=new Set();manual=new Set();locked=false;render()},1500)}
 }
 function startRec(){
@@ -289,14 +324,25 @@ function startRec(){
 function stopRec(){listening=false;try{rec&&rec.stop()}catch(e){}$("mic").textContent="เริ่มสวด";$("mic").classList.remove("on")}
 
 $("mic").onclick=()=>listening?stopRec():startRec();
-$("skip").onclick=()=>{const n=+$("sec").value;if(idx>=lines.length&&n<secs.length-1){$("sec").value=n+1;parse();goto(0)}else goto(idx+1)};$("prev").onclick=()=>goto(idx-1);$("again").onclick=()=>goto(0);
+$("skip").onclick=()=>{const n=+$("sec").value;if(idx>=lines.length&&n<secs.length-1){$("sec").value=n+1;parse();goto(0);sectionFx()}else goto(idx+1)};$("prev").onclick=()=>goto(idx-1);$("again").onclick=()=>goto(0);
 $("mode").onchange=render;
-$("sec").onchange=()=>{parse();goto(0)};
+$("sec").onchange=()=>{parse();goto(0);sectionFx()};
 $("reveal").onclick=()=>{okSet=new Set(lines[idx]?lines[idx].map((_,i)=>i):[]);render()};
 $("alias").oninput=()=>{ALIAS=$("alias").value.split("\n").map(l=>l.split("=")).filter(p=>p.length===2&&p[0].trim()).map(p=>[p[0].trim(),p[1].trim()])};
 $("got").onclick=()=>goto(idx+1);
 $("dict").oninput=()=>{const v=$("dict").value;lastT.dn=norm(v);lastT.ds=sk(v);evaluate(false);clearTimeout(idleT);idleT=setTimeout(()=>evaluate(true),+$("wait").value*1000)};
 $("text").oninput=()=>{parse();goto(0)};
+
+// ---------- effects ----------
+const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+function ripple(x,y,green){if(reduce)return;["","b"].forEach(c=>{const r=document.createElement("span");r.className="rip "+c+(green?" g":"");r.style.left=x+"px";r.style.top=y+"px";document.body.appendChild(r);setTimeout(()=>r.remove(),1300)})}
+function burst(x,y,n){if(reduce)return;const col=["var(--gold)","var(--ok)","#f7c6d9"];
+ for(let i=0;i<n;i++){const p=document.createElement("span");p.className="pt";const a=Math.random()*6.283,d=60+Math.random()*130;
+  p.style.cssText=`left:${x}px;top:${y}px;--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d-50}px;--s:${4+Math.random()*7}px;background:${col[i%3]}`;
+  document.body.appendChild(p);setTimeout(()=>p.remove(),1400)}}
+function drop(){tone(430+Math.random()*180,.2,"sine",.03,250)}
+function sectionFx(){const st=$("stage");st.classList.remove("swap");void st.offsetWidth;st.classList.add("swap")}
+document.addEventListener("pointerdown",e=>{if(/^(TEXTAREA|SELECT|INPUT)$/.test(e.target.tagName))return;ripple(e.clientX,e.clientY,false);drop()});
 parse();render();
 </script>
 </body>
