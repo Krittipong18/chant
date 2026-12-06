@@ -344,9 +344,7 @@ function burst(x,y,n){if(fxOff())return;const col=["var(--gold)","var(--ok)","#f
   document.body.appendChild(p);setTimeout(()=>p.remove(),1400)}}
 function drop(){tone(430+Math.random()*180,.2,"sine",.03,250)}
 function sectionFx(){const st=$("stage");st.classList.remove("swap");void st.offsetWidth;st.classList.add("swap")}
-let lastFx=0;
-function tapFx(e){if(/^(TEXTAREA|SELECT|INPUT)$/.test(e.target.tagName))return;const now=Date.now();if(now-lastFx<150)return;lastFx=now;const p=e.touches&&e.touches[0]?e.touches[0]:e;ripple(p.clientX,p.clientY,false);try{drop()}catch(_){}}
-["pointerdown","touchstart","mousedown","click"].forEach(t=>document.addEventListener(t,tapFx,{passive:true}));
+
 parse();render();
 </script>
 </body>
